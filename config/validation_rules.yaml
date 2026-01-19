@@ -1,0 +1,166 @@
+# Validation Rules Configuration
+# Define validation rules for different document types
+
+invoice:
+  rules:
+    - field: invoice_number
+      rule_type: required
+      required: true
+      custom_message: "Invoice number is required"
+
+    - field: invoice_number
+      rule_type: regex
+      pattern: "^[A-Z0-9-]+$"
+      custom_message: "Invoice number must contain only alphanumeric characters and hyphens"
+
+    - field: date
+      rule_type: format
+      format_type: date
+      custom_message: "Invoice date must be a valid date"
+
+    - field: due_date
+      rule_type: format
+      format_type: date
+      custom_message: "Due date must be a valid date"
+
+    - field: vendor_name
+      rule_type: required
+      required: true
+      custom_message: "Vendor name is required"
+
+    - field: total_amount
+      rule_type: required
+      required: true
+      custom_message: "Total amount is required"
+
+    - field: total_amount
+      rule_type: range
+      min_value: 0
+      custom_message: "Total amount must be greater than or equal to 0"
+
+    - field: tax_amount
+      rule_type: range
+      min_value: 0
+      custom_message: "Tax amount must be greater than or equal to 0"
+
+    - field: subtotal
+      rule_type: range
+      min_value: 0
+      custom_message: "Subtotal must be greater than or equal to 0"
+
+id_card:
+  rules:
+    - field: full_name
+      rule_type: required
+      required: true
+      custom_message: "Full name is required"
+
+    - field: id_number
+      rule_type: required
+      required: true
+      custom_message: "ID number is required"
+
+    - field: id_number
+      rule_type: checksum
+      format_type: cccd
+      custom_message: "Invalid ID number format or checksum"
+
+    - field: date_of_birth
+      rule_type: required
+      required: true
+      custom_message: "Date of birth is required"
+
+    - field: date_of_birth
+      rule_type: format
+      format_type: date
+      custom_message: "Date of birth must be a valid date"
+
+    - field: gender
+      rule_type: regex
+      pattern: "^(Male|Female|Nam|Nữ)$"
+      custom_message: "Gender must be Male, Female, Nam, or Nữ"
+
+    - field: issue_date
+      rule_type: format
+      format_type: date
+      custom_message: "Issue date must be a valid date"
+
+    - field: expiry_date
+      rule_type: format
+      format_type: date
+      custom_message: "Expiry date must be a valid date"
+
+receipt:
+  rules:
+    - field: total_amount
+      rule_type: required
+      required: true
+      custom_message: "Total amount is required"
+
+    - field: total_amount
+      rule_type: range
+      min_value: 0
+      custom_message: "Total amount must be greater than or equal to 0"
+
+    - field: date
+      rule_type: format
+      format_type: date
+      custom_message: "Date must be a valid date"
+
+    - field: store_phone
+      rule_type: format
+      format_type: phone
+      custom_message: "Store phone must be a valid phone number"
+
+    - field: tax_amount
+      rule_type: range
+      min_value: 0
+      custom_message: "Tax amount must be greater than or equal to 0"
+
+contract:
+  rules:
+    - field: effective_date
+      rule_type: format
+      format_type: date
+      custom_message: "Effective date must be a valid date"
+
+    - field: party_a_name
+      rule_type: required
+      required: true
+      custom_message: "Party A name is required"
+
+    - field: party_b_name
+      rule_type: required
+      required: true
+      custom_message: "Party B name is required"
+
+form:
+  rules:
+    - field: applicant_name
+      rule_type: required
+      required: true
+      custom_message: "Applicant name is required"
+
+    - field: email
+      rule_type: format
+      format_type: email
+      custom_message: "Email must be a valid email address"
+
+    - field: phone
+      rule_type: format
+      format_type: phone
+      custom_message: "Phone must be a valid phone number"
+
+# Global validation settings
+settings:
+  # Whether to stop validation on first error
+  stop_on_first_error: false
+
+  # Whether to return warnings as well as errors
+  include_warnings: true
+
+  # Maximum number of errors to collect (0 = unlimited)
+  max_errors: 0
+
+  # Whether to validate in strict mode
+  strict_mode: false

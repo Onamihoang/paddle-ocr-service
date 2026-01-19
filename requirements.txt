@@ -1,0 +1,54 @@
+# Core PaddleOCR dependencies
+paddlepaddle>=3.3.0
+paddleocr>=3.3.2
+
+# Web framework
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.6
+
+# Data validation and settings
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Image processing
+opencv-python>=4.9.0
+Pillow>=10.0.0
+
+# Data processing
+numpy>=1.26.0
+pandas>=2.1.0
+
+# Document generation
+python-docx>=1.1.0
+reportlab>=4.0.0
+openpyxl>=3.1.0
+
+# Database
+sqlalchemy>=2.0.0
+alembic>=1.13.0
+
+# Caching
+redis>=5.0.0
+
+# Translation
+langdetect>=1.0.9
+googletrans==4.0.0-rc1
+
+# Async support
+aiofiles>=23.2.0
+httpx>=0.26.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.23.0
+pytest-cov>=4.1.0
+
+# Code quality
+ruff>=0.1.0
+mypy>=1.8.0
+black>=24.0.0
+
+# Utilities
+python-dotenv>=1.0.0
+pyyaml>=6.0.0
