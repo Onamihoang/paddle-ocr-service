@@ -1,0 +1,179 @@
+# Docker Compose for Local Development
+# Simulates the hybrid architecture locally
+
+version: '3.9'
+
+services:
+  # ===========================================
+  # JOB HUB GATEWAY
+  # ===========================================
+  job-hub:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.hub
+    container_name: paddle-ocr-hub
+    ports:
+      - "8080:8080"
+    environment:
+      - APP_ENV=development
+      - REDIS_URL=redis://redis:6379
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/ocr_db
+      - PUBSUB_EMULATOR_HOST=pubsub-emulator:8085
+      - STORAGE_EMULATOR_HOST=http://gcs-emulator:4443
+    depends_on:
+      - redis
+      - postgres
+      - pubsub-emulator
+    networks:
+      - ocr-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # ===========================================
+  # GPU WORKERS (Local simulation with CPU)
+  # ===========================================
+  gpu-worker-1:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.gpu
+    container_name: paddle-ocr-gpu-worker-1
+    environment:
+      - WORKER_ID=gpu-worker-1
+      - WORKER_TYPE=local_gpu
+      - OCR_USE_GPU=false  # CPU in local dev
+      - REDIS_URL=redis://redis:6379
+      - HUB_URL=http://job-hub:8080
+    depends_on:
+      - job-hub
+      - redis
+    networks:
+      - ocr-network
+    # Uncomment for actual GPU
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+  gpu-worker-2:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.gpu
+    container_name: paddle-ocr-gpu-worker-2
+    environment:
+      - WORKER_ID=gpu-worker-2
+      - WORKER_TYPE=local_gpu
+      - OCR_USE_GPU=false
+      - REDIS_URL=redis://redis:6379
+      - HUB_URL=http://job-hub:8080
+    depends_on:
+      - job-hub
+      - redis
+    networks:
+      - ocr-network
+
+  # ===========================================
+  # INFRASTRUCTURE SERVICES
+  # ===========================================
+  redis:
+    image: redis:7-alpine
+    container_name: paddle-ocr-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - ocr-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: paddle-ocr-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=ocr_db
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - ocr-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  # Pub/Sub Emulator for local development
+  pubsub-emulator:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    container_name: paddle-ocr-pubsub
+    ports:
+      - "8085:8085"
+    command: gcloud beta emulators pubsub start --host-port=0.0.0.0:8085
+    networks:
+      - ocr-network
+
+  # GCS Emulator for local development
+  gcs-emulator:
+    image: fsouza/fake-gcs-server
+    container_name: paddle-ocr-gcs
+    ports:
+      - "4443:4443"
+    command: -scheme http -port 4443
+    volumes:
+      - gcs-data:/data
+    networks:
+      - ocr-network
+
+  # ===========================================
+  # MONITORING
+  # ===========================================
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: paddle-ocr-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    networks:
+      - ocr-network
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: paddle-ocr-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
+    depends_on:
+      - prometheus
+    networks:
+      - ocr-network
+
+networks:
+  ocr-network:
+    driver: bridge
+
+volumes:
+  redis-data:
+  postgres-data:
+  gcs-data:
+  prometheus-data:
+  grafana-data:

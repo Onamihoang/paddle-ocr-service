@@ -1,0 +1,63 @@
+# Job Hub Gateway - Cloud Run
+# Lightweight orchestrator for job routing and management
+
+FROM python:3.10-slim
+
+LABEL maintainer="PaddleOCR Team"
+LABEL description="Job Hub Gateway for PaddleOCR System"
+LABEL version="2.0.0"
+
+# Python settings
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PIP_NO_CACHE_DIR=1
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# App settings
+ENV APP_NAME="PaddleOCR Job Hub"
+ENV APP_VERSION="2.0.0"
+ENV APP_ENV=production
+ENV APP_PORT=8080
+
+# Hub settings
+ENV HUB_WORKERS=4
+ENV HUB_TIMEOUT=300
+
+# Set working directory
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements first for better caching
+COPY requirements-hub.txt .
+
+# Install Python dependencies
+RUN pip install --upgrade pip setuptools wheel \
+    && pip install -r requirements-hub.txt
+
+# Copy application code
+COPY src/ /app/src/
+COPY config/ /app/config/
+
+# Create non-root user
+RUN useradd -m -s /bin/bash hub \
+    && chown -R hub:hub /app
+
+USER hub
+
+# Health check
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:${APP_PORT}/health || exit 1
+
+# Expose port
+EXPOSE 8080
+
+# Start hub gateway
+CMD ["python", "-m", "uvicorn", "src.api.hub_main:app", \
+     "--host", "0.0.0.0", \
+     "--port", "8080", \
+     "--workers", "4"]

@@ -1,0 +1,90 @@
+# PaddleOCR GPU Worker - Cloud Run GPU
+# Base image with CUDA 12.2 for NVIDIA L4/T4 GPUs
+
+FROM nvidia/cuda:12.2.2-cudnn8-runtime-ubuntu22.04
+
+LABEL maintainer="PaddleOCR Team"
+LABEL description="PaddleOCR GPU Worker for Cloud Run"
+LABEL version="2.0.0"
+
+# Prevent interactive prompts during build
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=UTC
+
+# Python settings
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PIP_NO_CACHE_DIR=1
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# CUDA settings
+ENV CUDA_HOME=/usr/local/cuda
+ENV PATH=$CUDA_HOME/bin:$PATH
+ENV LD_LIBRARY_PATH=$CUDA_HOME/lib64:$LD_LIBRARY_PATH
+ENV NVIDIA_VISIBLE_DEVICES=all
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+
+# PaddleOCR settings
+ENV OCR_USE_GPU=true
+ENV OCR_GPU_ID=0
+ENV OCR_MODEL_DIR=/models
+ENV OCR_DEFAULT_LANG=en
+
+# Worker settings
+ENV WORKER_PORT=8080
+ENV WORKER_CONCURRENCY=4
+ENV WORKER_TYPE=cloud_gpu
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3.10 \
+    python3.10-dev \
+    python3-pip \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+    libgomp1 \
+    wget \
+    curl \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -sf /usr/bin/python3.10 /usr/bin/python \
+    && ln -sf /usr/bin/python3.10 /usr/bin/python3
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements first for better caching
+COPY requirements-gpu.txt .
+
+# Install Python dependencies
+RUN pip install --upgrade pip setuptools wheel \
+    && pip install -r requirements-gpu.txt
+
+# Download PaddleOCR models during build (faster startup)
+RUN mkdir -p /models && python -c "\
+from paddleocr import PaddleOCR; \
+ocr = PaddleOCR(use_angle_cls=True, lang='en', use_gpu=False, show_log=False); \
+print('Models downloaded successfully')"
+
+# Copy application code
+COPY src/ /app/src/
+COPY config/ /app/config/
+
+# Create non-root user for security
+RUN useradd -m -s /bin/bash worker \
+    && chown -R worker:worker /app /models
+
+USER worker
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:${WORKER_PORT}/health || exit 1
+
+# Expose port
+EXPOSE 8080
+
+# Start worker
+CMD ["python", "-m", "src.worker.gpu_worker"]

@@ -1,0 +1,38 @@
+# PaddleOCR GPU Worker Dependencies
+# CUDA 12.2 compatible
+
+# PaddlePaddle GPU (CUDA 12.2)
+paddlepaddle-gpu==3.0.0b2
+paddleocr==2.9.1
+
+# FastAPI for worker API
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Image processing
+opencv-python-headless>=4.9.0
+Pillow>=10.0.0
+numpy>=1.26.0
+
+# Google Cloud
+google-cloud-pubsub>=2.19.0
+google-cloud-storage>=2.14.0
+google-cloud-firestore>=2.14.0
+
+# Redis
+redis>=5.0.0
+hiredis>=2.3.0
+
+# Monitoring
+opentelemetry-api>=1.22.0
+opentelemetry-sdk>=1.22.0
+opentelemetry-exporter-gcp-trace>=1.6.0
+prometheus-client>=0.19.0
+
+# Utilities
+httpx>=0.26.0
+tenacity>=8.2.0
+structlog>=24.1.0
+orjson>=3.9.0
